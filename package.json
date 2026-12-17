@@ -1,0 +1,61 @@
+{
+  "name": "mafryata-launcher",
+  "version": "0.2.0",
+  "description": "Mafryata Launcher для Minecraft Java",
+  "main": "main.js",
+  "scripts": {
+    "ui": "esbuild ui.jsx --bundle --minify --outfile=ui.js",
+    "dist": "npm run ui && electron-builder --win nsis --x64 --publish never",
+    "test": "python -m unittest"
+  },
+  "keywords": [],
+  "author": "Mafrenok",
+  "license": "UNLICENSED",
+  "type": "commonjs",
+  "devDependencies": {
+    "electron-builder": "^26.0.12",
+    "esbuild": "^0.28.2"
+  },
+  "build": {
+    "appId": "com.mafrenok.launcher",
+    "productName": "Mafryata",
+    "electronVersion": "39.2.7",
+    "files": [
+      "main.js",
+      "preload.js",
+      "ui.js",
+      "index.html",
+      "style.css",
+      "assets/**/*"
+    ],
+    "extraResources": [
+      "runtime",
+      "legacy.py",
+      "engine.py",
+      "mods.py",
+      "icon.ico"
+    ],
+    "win": {
+      "icon": "icon.ico",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "Mafryata-Setup-0.2.0.exe"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "Mafrenok",
+        "repo": "MAFRYATA-Launcher"
+      }
+    ]
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "skinview3d": "^3.4.2"
+  }
+}
