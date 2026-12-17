@@ -6,6 +6,21 @@ fs.mkdirSync(base,{recursive:true})
 const prefs=path.join(base,'react-settings.json')
 let win,busy=false
 const send=x=>{if(!win.isDestroyed())win.webContents.send('event',x)}
+let drag=null
+ipcMain.on('window-drag',(event,phase)=>{
+ if(!win || win.isDestroyed() || event.sender!==win.webContents)return
+ if(phase==='end'||win.isMaximized()||win.isFullScreen()||win.isMinimized()){drag=null;return}
+ const point=require('electron').screen.getCursorScreenPoint()
+ if(phase==='start'){
+  drag={point,origin:win.getPosition(),moving:false}
+  return
+ }
+ if(!drag||phase!=='move')return
+ const dx=point.x-drag.point.x,dy=point.y-drag.point.y
+ if(!drag.moving && Math.max(Math.abs(dx),Math.abs(dy))<4)return
+ drag.moving=true
+ win.setPosition(drag.origin[0]+dx,drag.origin[1]+dy)
+})
 function root(id){
  if(!/^(default|[a-f0-9-]{36})$/.test(id))throw Error('Сборка не найдена')
  const config=read(path.join(base,'locations.json'),{})
@@ -122,6 +137,7 @@ else app.whenReady().then(()=>{
  win.webContents.setWindowOpenHandler(()=>({action:'deny'}))
  win.webContents.on('will-navigate',e=>e.preventDefault())
  win.on('close',e=>{if(busy){e.preventDefault();send({log:'Сначала закрой игру или дождись загрузки'})}})
+ win.on('blur',()=>{drag=null})
  win.loadFile('index.html')
  if(app.isPackaged){
  const {autoUpdater:u}=require('electron-updater')
