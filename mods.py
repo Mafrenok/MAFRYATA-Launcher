@@ -4,7 +4,7 @@ from urllib.parse import urlsplit
 from functools import lru_cache
 
 session=requests.Session()
-session.headers['User-Agent']='Mafrenok/MafryataLauncher/0.2.1 (github.com/Mafrenok/MAFRYATA-Launcher)'
+session.headers['User-Agent']='Mafrenok/MafryataLauncher/0.3.0 (github.com/Mafrenok/MAFRYATA-Launcher)'
 def api(path,**params):
     r=session.get('https://api.modrinth.com/v2/'+path,params=params,timeout=30)
     r.raise_for_status()
@@ -16,6 +16,9 @@ def ident(s):
 
 def search(mc,loader,q,page,category):
     facets=[['project_type:mod'],['versions:'+mc],['categories:'+loader],['client_side:required','client_side:optional']]
+    if category in ('animals','building','dimensions','rpg'):
+        q=(category+' '+q).strip()
+        category=''
     if category:facets.append(['categories:'+category])
     return api('search',query=q,facets=json.dumps(facets),limit=20,offset=int(page)*20,index='relevance' if q else 'downloads')
 
@@ -72,8 +75,12 @@ def sync(root,mc,loader,pins,notify=print):
             if d['dependency_type']=='incompatible' and any((d.get('version_id')==a['id'] if d.get('version_id') else d.get('project_id')==a['project_id']) for a in plan.values()):
                 raise ValueError('Несовместимые моды • '+v['name'])
     managed={}
-    for info in old.values():
+    disabled=set()
+    for key,info in old.items():
         path=folder/filename(info['file'])
+        if not path.exists() and path.with_suffix('.jar.disabled').exists():
+            path=path.with_suffix('.jar.disabled')
+            disabled.add(key)
         if path.exists():
             if path.is_symlink() or digest(path)!=info['hash']:raise ValueError('Файл изменён вручную • '+path.name)
             managed[path]=info['hash']
@@ -85,6 +92,8 @@ def sync(root,mc,loader,pins,notify=print):
         for p,v in plan.items():
             f=next(f for f in sorted(v['files'],key=lambda f:not f['primary']) if f['filename'].endswith('.jar'))
             dest=folder/filename(f['filename'])
+            original=dest.name
+            if p in disabled:dest=dest.with_suffix('.jar.disabled')
             if dest.name.lower() in names or (dest.exists() and dest not in managed) or dest.is_symlink():raise ValueError('Файл уже существует • '+dest.name)
             names.add(dest.name.lower())
             sha=f['hashes']['sha512']
@@ -92,13 +101,13 @@ def sync(root,mc,loader,pins,notify=print):
             else:
                 notify('Скачиваю • '+dest.name)
                 download(f,stage/dest.name)
-            new[p]=dict(file=dest.name,hash=sha,id=v['id'],title=v['name'],direct=p in pins,number=v['version_number'])
+            new[p]=dict(file=original,hash=sha,id=v['id'],title=v['name'],direct=p in pins,number=v['version_number'])
         backup=stage/'previous'
         backup.mkdir()
         placed=[]
         try:
             for path in managed.keys()-keep:path.rename(backup/path.name)
-            for path in stage.glob('*.jar'):
+            for path in list(stage.glob('*.jar'))+list(stage.glob('*.jar.disabled')):
                 target=folder/path.name
                 path.rename(target)
                 placed.append(target)

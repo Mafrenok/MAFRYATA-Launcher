@@ -43,6 +43,26 @@ def run(a):
     if op=='versions':
         return {p:[dict(id=v['id'],name=v['version_number'],type=v['version_type']) for v in mods.versions(p,mc,loader)] for p in a['projects']}
     if op=='sync':return mods.sync(root,mc,loader,a['pins'],log)
+    if op=='packs':
+        facets=[['project_type:resourcepack'],['versions:'+mc]]
+        if a.get('resolution'):facets.append(['categories:'+a['resolution']])
+        return mods.api('search',query=a['q'],facets=json.dumps(facets),limit=20,offset=a['page']*20)
+    if op=='addpack':
+        rows=mods.api('project/'+mods.ident(a['project'])+'/version',game_versions=json.dumps([mc]),loaders='["minecraft"]')
+        for row in rows:
+            for f in row['files']:
+                name=f['filename']
+                if not re.fullmatch(r'[\w .()+-]+\.zip',name) or name.startswith('.'):continue
+                dest=root/'resourcepacks'/name
+                with mods.tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
+                    file=Path(tmp)/name
+                    mods.download(f,file)
+                    with mods.zipfile.ZipFile(file) as z:
+                        if 'pack.mcmeta' not in z.namelist():continue
+                    if dest.exists():raise ValueError('Уже установлен')
+                    file.rename(dest)
+                return 'Установлено • '+name
+        raise ValueError('Не найден совместимый ZIP')
     if op=='pack':
         c=a['color']
         sha=PACKS[c]
@@ -56,7 +76,10 @@ def run(a):
     if op!='play':raise ValueError(op)
     nick=a['nickname']
     if not re.fullmatch('[a-zA-Z0-9_]{3,16}',nick):raise ValueError('Ник • 3–16 латинских букв, цифр или _')
-    opts=dict(username=nick,uuid=offline_uuid(nick),token='0',launcherName='Mafryata',launcherVersion='0.2.1',jvmArguments=['-Xmx%dG'%min(64,max(1,int(a['ram'])))])
+    opts=dict(username=nick,uuid=offline_uuid(nick),token='0',launcherName='Mafryata',launcherVersion='0.3.0',jvmArguments=['-Xmx%dG'%min(64,max(1,int(a['ram'])))])
+    if a.get('java'):opts['executablePath']=a['java']
+    if a.get('width') and a.get('height'):opts.update(customResolution=True,resolutionWidth=str(int(a['width'])),resolutionHeight=str(int(a['height'])))
+    if a.get('jvm'):opts['jvmArguments']+=a['jvm'].split()
     if a.get('server'):
         host,port=parse_server(a['server'])
         if uses_quick_play(mc):opts.update(quickPlayMultiplayer=f'{host}:{port}')
@@ -77,8 +100,9 @@ def run(a):
     if loader!='vanilla':
         info=json.loads((root/'versions'/mc/(mc+'.json')).read_text('utf8'))
         java=m.runtime.get_executable_path(info.get('javaVersion',{}).get('component','jre-legacy'),str(root))
-        version=mod_loader.get_mod_loader(loader).install(mc,str(root),java=java,callback=cb)
+        version=mod_loader.get_mod_loader(loader).install(mc,str(root),java=a.get("java") or java,callback=cb)
     cmd=m.command.get_minecraft_command(version,str(root),opts)
+    if a.get("fullscreen"):cmd.append("--fullscreen")
     proc=subprocess.Popen(cmd,cwd=root,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,encoding='utf8',errors='replace',creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
     emit('started',True)
     for line in proc.stdout:
