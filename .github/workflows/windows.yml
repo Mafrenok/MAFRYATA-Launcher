@@ -1,0 +1,33 @@
+name: Windows x64
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [package.json]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: |
+          python -m pip install -r requirements.txt
+          python -m unittest
+          ./runtime.ps1
+          npm ci
+          npm run dist
+      - name: Publish
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $assets = (Get-ChildItem dist/*.exe,dist/*.blockmap,dist/latest.yml).FullName
+          gh release create "v$version" @assets --target $env:GITHUB_SHA --title "Mafryata Launcher $version" --notes "Windows x64 • Тестовая сборка без цифровой подписи. Выбор версий модов Modrinth, сборки и скриншоты."
