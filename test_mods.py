@@ -26,3 +26,7 @@ class TestMods(unittest.TestCase):
     def test_paths(self):
         for s in ('../x.jar','x.exe','a:b.jar','..\\x.jar'):
             self.assertRaises(ValueError,mods.filename,s)
+    def test_catalog(self):
+        import engine,json,datetime
+        with patch.object(engine.m.utils,'get_version_list',return_value=[dict(id='1.21',type='release',releaseTime=datetime.datetime.now())]):
+            self.assertEqual(json.loads(json.dumps(engine.run({'op':'catalog'}))),[{'id':'1.21','type':'release'}])

@@ -1,10 +1,10 @@
 {
   "name": "mafryata-launcher",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Mafryata Launcher для Minecraft Java",
   "main": "main.js",
   "scripts": {
-    "ui": "esbuild ui.jsx --bundle --minify --outfile=ui.js",
+    "ui": "esbuild ui.jsx --bundle --loader:.png=dataurl --minify --outfile=ui.js",
     "dist": "npm run ui && electron-builder --win nsis --x64 --publish never",
     "test": "python -m unittest"
   },
@@ -37,12 +37,12 @@
     ],
     "win": {
       "icon": "icon.ico",
-      "signAndEditExecutable": false
+      "signAndEditExecutable": true
     },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
-      "artifactName": "Mafryata-Setup-0.2.0.exe"
+      "artifactName": "Mafryata-Setup-0.2.1.exe"
     },
     "publish": [
       {

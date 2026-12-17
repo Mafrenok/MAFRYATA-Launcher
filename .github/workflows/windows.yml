@@ -20,7 +20,10 @@ jobs:
       - run: |
           python -m pip install -r requirements.txt
           python -m unittest
+          if ($LASTEXITCODE) { throw "Tests failed" }
           ./runtime.ps1
+          ./runtime/python.exe -X utf8 -c "import sys,os; sys.path.insert(0,os.getcwd()); import engine,mods; print(engine.m.utils.get_minecraft_directory())"
+          if ($LASTEXITCODE) { throw "Python check failed" }
           npm ci
           npm run dist
       - name: Publish
@@ -31,3 +34,5 @@ jobs:
           $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
           $assets = (Get-ChildItem dist/*.exe,dist/*.blockmap,dist/latest.yml).FullName
           gh release create "v$version" @assets --target $env:GITHUB_SHA --title "Mafryata Launcher $version" --notes "Windows x64 • Тестовая сборка без цифровой подписи. Выбор версий модов Modrinth, сборки и скриншоты."
+          if ($LASTEXITCODE) { throw "Release failed" }
+          gh release view "v$version" --json assets --jq '.assets[] | [.name,.size,.url] | @tsv'

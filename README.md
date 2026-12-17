@@ -1,4 +1,4 @@
-# Mafryata Launcher 0.2.0
+# Mafryata Launcher 0.2.1
 Тестовая версия для Windows x64. React, Electron и Python. Неофициальный проект, не связан с Mojang или Microsoft.
 
 [Скачать установщик из Releases](https://github.com/Mafrenok/MAFRYATA-Launcher/releases/latest). Сборка не подписана.

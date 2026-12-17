@@ -5,7 +5,7 @@ const {call,listen}=window.bridge,colors={Purple:'#c4a3ff',Green:'#72e4aa',Blue:
 function Avatar({skin,slim}){
  const ref=useRef()
  effect(()=>{try{
- const v=new SkinViewer({canvas:ref.current,width:350,height:390,skin,model:slim?'slim':'default'})
+ const v=new SkinViewer({canvas:ref.current,width:350,height:390,skin:skin==='assets/skin.png'?require('./assets/skin.png'):skin,model:slim?'slim':'default'})
  v.controls.enablePan=false;v.playerObject.rotation.y=-.38;v.zoom=.86
  return ()=>v.dispose()
  }catch(e){console.warn(e)}},[skin,slim])
@@ -90,11 +90,11 @@ function App({initial}){
  const backdrop=cfg.wall===4?cfg.custom:'assets/'+cfg.wall+'.webp'
  return <main style={{'--accent':colors[cfg.theme]}}>
  <div className="bg" style={{backgroundImage:'url("'+backdrop+'")',filter:cfg.blur?'blur(5px)':'',opacity:1-cfg.dim/100}}/>
- <header><b><i>М</i> Mafryata</b>{buttons.map(s=><button key={s} onClick={()=>nav(s)} className={s==='Главная'?'active':''}>{s}</button>)}<button className="gear" onClick={()=>open('Настройки')}>⚙</button><button className="user" onClick={()=>open('Профиль')}>{cfg.nickname} ﹀</button></header>
+ <header><b><i>М</i> Mafryata</b>{buttons.map(s=><button key={s} onClick={()=>nav(s)} className={s==='Главная'?'active':''}>{s}</button>)}<button className="gear" onClick={()=>open('Настройки')}>⚙</button><button className="user" onClick={()=>open('Профиль')}>{cfg.nickname} ⌄</button></header>
  <section><div><h4>JAVA EDITION</h4><h1>Minecraft</h1><button className="status" onClick={()=>open('Журнал запуска')}>●　{status}</button>
  <div className="walls"><button onClick={()=>wall(cfg.wall-1)}>‹</button><button onClick={()=>wall(cfg.wall+1)}>›</button> {walls[cfg.wall]}</div></div>
  <aside>{avatar}<div className="ring"/><button onClick={()=>open('Поменять скин')}>Поменять скин</button></aside></section>
- <footer><button onClick={()=>open('Версия игры')}><small>{p.name} · {p.loader}</small>{p.mc} ﹀</button><button onClick={()=>open('Сервер')}><small>Сервер</small>{cfg.server||'Не выбран'} ﹀</button><button onClick={()=>open('Журнал запуска')}>›_</button><button className="primary" disabled={busy} onClick={play}>{busy?'Запущено':'▶　Играть'}</button></footer>
+ <footer><button onClick={()=>open('Версия игры')}><small>{p.name} · {p.loader}</small>{p.mc} ⌄</button><button onClick={()=>open('Сервер')}><small>Сервер</small>{cfg.server||'Не выбран'} ⌄</button><button onClick={()=>open('Журнал запуска')}>›_</button><button className="primary" disabled={busy} onClick={play}>{busy?'Запущено':'▶　Играть'}</button></footer>
  {busy&&<progress value={progress} max={1}/>}
  {dialog&&<article onMouseDown={e=>{if(e.target===e.currentTarget)close()}}><div className={'panel '+(['Моды','Скриншоты','Журнал запуска'].includes(dialog)?'wide':'')}><div className="row"><h2>{dialog}</h2><button onClick={close}>✕</button></div>
  {dialog==='Моды'&&<Mods {...{p,play,status,close}}/>}
@@ -109,7 +109,7 @@ function App({initial}){
  {check('blur','Размытие фона')}{check('minimize','Сворачивать при запуске')}<label>ОЗУ · {p.ram} ГБ<input type="range" min="1" max="16" value={p.ram} onChange={e=>edit({ram:+e.target.value})}/></label>
  <div className="row">{Object.keys(colors).map(k=><button key={k} onClick={()=>save({theme:k})} style={{background:colors[k],color:'#151221'}}>{cfg.theme===k?'✓':'　'}</button>)}</div>
  <button onClick={async()=>{let custom=await call('choose');if(custom)save({custom,wall:4})}}>Загрузить свой фон</button>
- <button onClick={()=>task(async()=>E(await call('update')))}>Обновить · v0.2.0</button><button className="primary" onClick={close}>Готово</button></>}
+ <button onClick={()=>task(async()=>E(await call('update')))}>Обновить · v0.2.1</button><button className="primary" onClick={close}>Готово</button></>}
  {dialog==='Сервер'&&<><input placeholder="play.example.com:25565" value={cfg.server} onChange={e=>save({server:e.target.value.trim()})}/><button onClick={()=>save({server:''})}>Очистить адрес</button><button className="primary" onClick={close}>Сохранить</button></>}
  {dialog==='Профиль'&&<><label>Локальный ник<input maxLength={16} value={cfg.nickname} onChange={e=>save({nickname:e.target.value})}/></label>{check('online','Войти через Microsoft при запуске')}{cfg.online&&<><small>Требуется Client ID зарегистрированного приложения Minecraft с адресом возврата http://localhost/. Вход через браузер при запуске.</small><input placeholder="Client ID" value={cfg.cid||''} onChange={e=>save({cid:e.target.value})}/></>}<button onClick={()=>open('Поменять скин')}>Поменять скин</button><button onClick={close} className="primary">Сохранить</button></>}
  {dialog==='Поменять скин'&&<><div className="avatar">{avatar}</div><div className="row"><input placeholder="Ник Java Edition" value={nick} onChange={e=>K(e.target.value)}/><button onClick={()=>task(async()=>save(await call('skin',{name:nick||cfg.nickname})))}>Найти скин</button></div>

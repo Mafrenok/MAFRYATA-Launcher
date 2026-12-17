@@ -29,7 +29,7 @@ def auth(cid):
 
 def run(a):
     op=a['op']
-    if op=='catalog':return [v for v in m.utils.get_version_list() if v['type'] in ('release','snapshot')]
+    if op=='catalog':return [dict(id=v['id'],type=v['type']) for v in m.utils.get_version_list() if v['type'] in ('release','snapshot')]
     if op=='skin':
         name,img,slim=public_skin(a['name'])
         buf=io.BytesIO()
@@ -56,7 +56,7 @@ def run(a):
     if op!='play':raise ValueError(op)
     nick=a['nickname']
     if not re.fullmatch('[a-zA-Z0-9_]{3,16}',nick):raise ValueError('Ник • 3–16 латинских букв, цифр или _')
-    opts=dict(username=nick,uuid=offline_uuid(nick),token='0',launcherName='Mafryata',launcherVersion='0.2.0',jvmArguments=['-Xmx%dG'%min(64,max(1,int(a['ram'])))])
+    opts=dict(username=nick,uuid=offline_uuid(nick),token='0',launcherName='Mafryata',launcherVersion='0.2.1',jvmArguments=['-Xmx%dG'%min(64,max(1,int(a['ram'])))])
     if a.get('server'):
         host,port=parse_server(a['server'])
         if uses_quick_play(mc):opts.update(quickPlayMultiplayer=f'{host}:{port}')

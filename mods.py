@@ -4,7 +4,7 @@ from urllib.parse import urlsplit
 from functools import lru_cache
 
 session=requests.Session()
-session.headers['User-Agent']='Mafrenok/MafryataLauncher/0.2.0 (github.com/Mafrenok/MAFRYATA-Launcher)'
+session.headers['User-Agent']='Mafrenok/MafryataLauncher/0.2.1 (github.com/Mafrenok/MAFRYATA-Launcher)'
 def api(path,**params):
     r=session.get('https://api.modrinth.com/v2/'+path,params=params,timeout=30)
     r.raise_for_status()
@@ -92,7 +92,7 @@ def sync(root,mc,loader,pins,notify=print):
             else:
                 notify('Скачиваю • '+dest.name)
                 download(f,stage/dest.name)
-            new[p]=dict(file=dest.name,hash=sha,id=v['id'],title=pins[p]['title'] if isinstance(pins.get(p),dict) else v['name'],direct=p in pins,number=v['version_number'])
+            new[p]=dict(file=dest.name,hash=sha,id=v['id'],title=v['name'],direct=p in pins,number=v['version_number'])
         backup=stage/'previous'
         backup.mkdir()
         placed=[]
