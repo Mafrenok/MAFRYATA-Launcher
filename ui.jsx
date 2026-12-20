@@ -120,7 +120,29 @@ function Shots({cfg,p,save}){
  effect(()=>{const key=e=>{if(full&&['ArrowLeft','ArrowRight'].includes(e.key))step(e.key==='ArrowLeft'?-1:1)};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key)})
  return full?<><img className="full" onLoad={e=>Z(e.target.naturalWidth+"×"+e.target.naturalHeight)} onClick={e=>document.fullscreenElement?document.exitFullscreen():e.target.requestFullscreen()} src={full.src}/><div className="row"><button onClick={()=>F(null)}>Назад</button>{size}<button onClick={()=>step(-1)}>‹</button><button onClick={()=>step(1)}>›</button><button onClick={()=>call('image',{id:full.id,name:full.name,copy:true})}>Копировать</button><button onClick={()=>save({custom:full.src,wall:4})}>На фон</button><button onClick={async()=>{if(confirm('Переместить в корзину?')){await call('trash',{name:full.name,id:full.id});F(null);reload()}}}>В корзину</button></div></>:<><div className="row"><select onChange={e=>I(e.target.value)} value={id}><option value="">Все сборки</option>{cfg.profiles.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select><button onClick={()=>R(!reverse)}>{reverse?'Сначала старые':'Сначала новые'}</button><button onClick={()=>call('folder',{id:id||p.id,shots:true})}>Папка · {cfg.profiles.find(x=>x.id===(id||p.id)).name} ↗</button></div><div className="scroll grid">{files.length?files.map(f=><Thumb key={f.id+f.name} f={f} open={async()=>F({...f,src:await call('image',{...f,full:true})})}/>):'Скриншотов пока нет. Нажми F2 в игре.'}</div></>
 }
+function PortalLogin({user,setUser}){
+ const [email,setEmail]=state(''),[token,setToken]=state(''),[sent,setSent]=state(false)
+ const [waiting,setWaiting]=state(false),[message,setMessage]=state('')
+ async function submit(){
+  if(waiting)return
+  setWaiting(true)
+  try{
+   const result=await call('portalLogin',{email,token:sent?token:''})
+   if(result){setUser(result);setToken('');setSent(false);setMessage('')}
+   else{setSent(true);setMessage('Введи код из письма')}
+  }catch(e){setMessage(e.message.split('Error: ').pop())}
+  finally{setWaiting(false)}
+ }
+ if(user)return <div className="row">Mafryata · {user.email}<button onClick={()=>setUser(null)}>Выйти</button></div>
+ return <><h3>Аккаунт Mafryata</h3><small>Вход на время работы лаунчера. Вход Microsoft для Minecraft настраивается отдельно.</small>
+ <input type="email" disabled={sent||waiting} placeholder="Почта с сайта Mafryata" value={email} onChange={e=>setEmail(e.target.value)}/>
+ {sent&&<input placeholder="Код из письма" inputMode="numeric" value={token} onChange={e=>setToken(e.target.value)}/>}
+ <button disabled={waiting||!email.trim()||(sent&&!token.trim())} onClick={submit}>{sent?'Войти':'Получить код'}</button>
+ {sent&&<button disabled={waiting} onClick={()=>{setToken('');setSent(false);setMessage('')}}>Изменить почту</button>}
+ <small role="status">{message}</small></>
+}
 function App({initial}){
+ const [portalUser,setPortalUser]=state(null)
  const [cfg,C]=state(()=>({...initial,wall:initial.v3?initial.wall:5,dim:initial.v3?initial.dim:0,v3:true,skin:initial.skin==='assets/skin.png'&&!initial.v3?mascot:initial.skin})),[dialog,D]=state(''),[catalog,A]=state([]),[busy,B]=state(false),[logs,L]=state(['Готово к запуску']),[progress,P]=state(0),[name,N]=state(''),[nick,K]=state(''),[draft,T]=state(null),[error,E]=state('')
  const [update,U]=state(''),[percent,J]=state(null),[palette,H]=state(false),[query,Q]=state(''),[details,W]=state({}),[preview,V]=state(null),[section,X]=state('Оформление')
  const start=useRef(0)
@@ -217,10 +239,11 @@ function App({initial}){
  {section==='О приложении'&&<><h3>Mafryata Launcher 0.3.1 · Mafrenok</h3><p>0.3.1 — Двойной щелчок по верхней части окна больше не разворачивает лаунчер.</p><p>0.3.0 — Фиолетовый лес, гардеробная, палитра и управление сборками.</p><p>0.2.1 — Исправления выбора версий и загрузки скинов.</p><button onClick={()=>call('repo')}>GitHub</button><button onClick={()=>task(async()=>E(await call('update')))}>Проверить обновления</button></>}
  <button className="primary" onClick={close}>Готово</button></>}
  {dialog==='Сервер'&&<><input placeholder="play.example.com:25565" value={cfg.server} onChange={e=>save({server:e.target.value.trim()})}/><button onClick={()=>save({server:''})}>Очистить адрес</button><button className="primary" onClick={close}>Сохранить</button></>}
- {dialog==='Профиль'&&<><div className="row"><Face skin={cfg.skin}/>{cfg.nickname} · {Math.floor((cfg.times?.[cfg.nickname]||0)/60000)} мин</div>{accounts.map((a,i)=><div className="row" key={i}><button onClick={()=>choose(a)}>{a.nickname}</button><button onClick={()=>save({accounts:accounts.filter((_,j)=>j!==i)})}>Удалить</button></div>)}<button onClick={()=>{const nickname=nick;if(/^[a-z0-9_]{3,16}$/i.test(nickname||'')&&nickname!==cfg.nickname&&!accounts.some(a=>a.nickname===nickname))choose({nickname,online:false,cid:'',skin:mascot,slim:false})}}>Добавить аккаунт</button><input placeholder="Ник нового аккаунта" value={nick} onChange={e=>K(e.target.value)}/><label>Локальный ник<input maxLength={16} value={cfg.nickname} onChange={e=>save({nickname:e.target.value})}/></label>{check('online','Войти через Microsoft при запуске')}{cfg.online&&<><small>Требуется Client ID зарегистрированного приложения Minecraft с адресом возврата http://localhost/. Вход через браузер при запуске.</small><input placeholder="Client ID" value={cfg.cid||''} onChange={e=>save({cid:e.target.value})}/></>}<button onClick={()=>nav('Гардеробная')}>Поменять скин</button><button onClick={close} className="primary">Сохранить</button></>}
+ {dialog==='Профиль'&&<><PortalLogin user={portalUser} setUser={setPortalUser}/><div className="row"><Face skin={cfg.skin}/>{cfg.nickname} · {Math.floor((cfg.times?.[cfg.nickname]||0)/60000)} мин</div>{accounts.map((a,i)=><div className="row" key={i}><button onClick={()=>choose(a)}>{a.nickname}</button><button onClick={()=>save({accounts:accounts.filter((_,j)=>j!==i)})}>Удалить</button></div>)}<button onClick={()=>{const nickname=nick;if(/^[a-z0-9_]{3,16}$/i.test(nickname||'')&&nickname!==cfg.nickname&&!accounts.some(a=>a.nickname===nickname))choose({nickname,online:false,cid:'',skin:mascot,slim:false})}}>Добавить аккаунт</button><input placeholder="Ник нового аккаунта" value={nick} onChange={e=>K(e.target.value)}/><label>Локальный ник<input maxLength={16} value={cfg.nickname} onChange={e=>save({nickname:e.target.value})}/></label>{check('online','Войти через Microsoft при запуске')}{cfg.online&&<><small>Требуется Client ID зарегистрированного приложения Minecraft с адресом возврата http://localhost/. Вход через браузер при запуске.</small><input placeholder="Client ID" value={cfg.cid||''} onChange={e=>save({cid:e.target.value})}/></>}<button onClick={()=>nav('Гардеробная')}>Поменять скин</button><button onClick={close} className="primary">Сохранить</button></>}
  {dialog==='Ресурс-паки'&&<><details><summary>MafryataPVP · 1.8.9</summary>{Object.keys(colors).map(color=><button key={color} style={{color:colors[color]}} onClick={()=>task(async()=>{E('Загрузка…');E(await call('pack',{...p,color}))})}>Установить · {color}</button>)}</details><Packs {...{p,versions,task,E}}/></>}
  {dialog==='Журнал запуска'&&<pre>{logs.slice().reverse().join('\n')}</pre>}
  {error&&<strong>{error}</strong>}</div></article>}
  </main>
 }
 call('load').then(initial=>createRoot(document.getElementById('app')).render(<App initial={initial}/>)).catch(e=>document.body.textContent=e.message)
+
