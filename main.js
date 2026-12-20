@@ -46,6 +46,25 @@ function python(data){
  })
 }
 ipcMain.handle('task',async(_,op,a)=>{
+ // Set these two public values to the same project as portal.js.
+ if(op==='portalLogin'){
+  const project='',apikey=''
+  if(!project||!apikey)throw Error('Сервис аккаунтов Mafryata ещё не подключён')
+  const email=String(a.email||'').trim(),token=String(a.token||'').trim()
+  if(!/^\S+@\S+\.\S+$/.test(email)||email.length>254)throw Error('Проверь почту')
+  if(token&&!/^\d{6,10}$/.test(token))throw Error('Проверь код')
+  const r=await fetch(project+'/auth/v1/'+(token?'verify':'otp'),{
+   method:'POST',headers:{apikey,'Content-Type':'application/json'},
+   body:JSON.stringify(token?{email,token,type:'email'}:{email,create_user:false}),
+   signal:AbortSignal.timeout(15000)
+  })
+  if(!r.ok)throw Error('Проверь регистрацию, почту и код. Попробуй позже.')
+  if(!token)return null
+  const {user}=await r.json()
+  if(!user?.id||!user.email)throw Error('Не удалось подтвердить почту')
+  return {email:user.email,id:user.id}
+ }
+
  const dir=root(a.id||'default')
  if(op==='location'){
  if(busy)throw Error('Дождись завершения игры')
@@ -148,3 +167,4 @@ else app.whenReady().then(()=>{
  u.on('update-downloaded',()=>{if(!busy)u.quitAndInstall(false,true);else send({log:'Обновление установится при выходе'})})
  }
 })
+
