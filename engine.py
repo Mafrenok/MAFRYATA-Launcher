@@ -5,6 +5,7 @@ import minecraft_launcher_lib as m
 from minecraft_launcher_lib import mod_loader, microsoft_account as ms
 from legacy import *
 import mods
+from menu_launch import menu_arguments
 
 def emit(key,value):
     print(json.dumps({key:value}),flush=True)
@@ -76,7 +77,7 @@ def run(a):
     if op!='play':raise ValueError(op)
     nick=a['nickname']
     if not re.fullmatch('[a-zA-Z0-9_]{3,16}',nick):raise ValueError('Ник • 3–16 латинских букв, цифр или _')
-    opts=dict(username=nick,uuid=offline_uuid(nick),token='0',launcherName='Mafryata',launcherVersion='0.3.0',jvmArguments=['-Xmx%dG'%min(64,max(1,int(a['ram'])))])
+    opts=dict(username=nick,uuid=offline_uuid(nick),token='0',launcherName='Mafryata',launcherVersion='0.4.0',jvmArguments=['-Xmx%dG'%min(64,max(1,int(a['ram'])))])
     if a.get('java'):opts['executablePath']=a['java']
     if a.get('width') and a.get('height'):opts.update(customResolution=True,resolutionWidth=str(int(a['width'])),resolutionHeight=str(int(a['height'])))
     if a.get('jvm'):opts['jvmArguments']+=a['jvm'].split()
@@ -97,8 +98,9 @@ def run(a):
     log('Установка Minecraft '+mc)
     m.install.install_minecraft_version(mc,str(root),callback=cb)
     version=mc
+    info=json.loads((root/'versions'/mc/(mc+'.json')).read_text('utf8'))
+    opts['jvmArguments']+=menu_arguments(a,root,mc,info,log)
     if loader!='vanilla':
-        info=json.loads((root/'versions'/mc/(mc+'.json')).read_text('utf8'))
         java=m.runtime.get_executable_path(info.get('javaVersion',{}).get('component','jre-legacy'),str(root))
         version=mod_loader.get_mod_loader(loader).install(mc,str(root),java=a.get("java") or java,callback=cb)
     cmd=m.command.get_minecraft_command(version,str(root),opts)

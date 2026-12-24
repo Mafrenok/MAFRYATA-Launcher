@@ -115,8 +115,14 @@ ipcMain.handle('task',async(_,op,a)=>{
  if(op==='choose'){
  const {filePaths:[f]}=await dialog.showOpenDialog(win,{filters:[{name:'Изображения',extensions:a.skin?['png']:['png','jpg','jpeg','webp']}]})
  if(!f)return null
+ if(a.gameMenu&&fs.statSync(f).size>32*1024*1024)throw Error('Выбери изображение до 32 МБ')
  const img=nativeImage.createFromPath(f),s=img.getSize()
  if(img.isEmpty()||a.skin&&(s.width!==64||![32,64].includes(s.height)))throw Error('Проверь размер PNG • 64×64 или 64×32')
+ if(a.gameMenu){
+ const k=Math.min(1,2560/s.width,1600/s.height)
+ const fit=k<1?img.resize({width:Math.max(1,Math.round(s.width*k)),height:Math.max(1,Math.round(s.height*k)),quality:'best'}):img
+ return 'data:image/jpeg;base64,'+fit.toJPEG(93).toString('base64')
+ }
  return (s.width>2300?img.resize({width:2300}):img).toDataURL()
  }
  if(op==='update')return check()

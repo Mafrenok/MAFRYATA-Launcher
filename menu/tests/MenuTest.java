@@ -1,0 +1,68 @@
+package mafryata.menu;
+
+import java.util.*;
+import java.awt.*;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import javax.imageio.ImageIO;
+
+/** Run from an empty working directory with the built jar and these classes on the classpath. */
+public class MenuTest {
+    static class Screen { int width=480,height=270; ListBox children=new ListBox(); }
+    static class ListBox extends ArrayList<Object> {}
+    static class TestButton {
+        int width=98,height=20,x,y;
+        Key component;
+        TestButton(int x,int y,String key){this.x=x;this.y=y;component=new Key(key);}
+    }
+    static class Key {String key;Key(String key){this.key=key;}public String toString(){return key;}}
+    static class Title extends Screen {
+        int count, a,b;
+        void perform(double x,double y){count++;a=(int)x;b=(int)y;}
+        void legacy(int x,int y,int button){perform(x,y);}
+        boolean modern(double x,double y,int button){perform(x,y);return true;}
+        boolean latest(Event event,boolean dbl){perform(event.x,event.y);return true;}
+    }
+    static class Info { int btn=0; }
+    public static class Event {
+        double x,y; Info data;
+        public Event(double x,double y,Info data){this.x=x;this.y=y;this.data=data;}
+    }
+    static void check(boolean v){if(!v)throw new AssertionError();}
+    public static void main(String[]args)throws Exception{
+        if(Menu.mode.toFile().exists())throw new IllegalStateException("Use an empty directory");
+        Title title=new Title();
+        for(int i=0;i<4;i++)title.children.add(new TestButton(140,70+i*23,Menu.KEYS[i]));
+        Menu.current=new java.lang.ref.WeakReference<Object>(title);
+        for(int[] wh:new int[][]{{320,240},{480,270},{1280,720},{1920,1080},{3440,1440},{800,900}}){
+            Menu.layout=new Layout(wh[0],wh[1],false);
+            for(Layout.Rect r:Menu.layout.parts){
+                check(r.x>=0&&r.y>=0&&r.x+r.w<=wh[0]&&r.y+r.h<=wh[1]);
+                if(r.action<0)continue;
+                int x=r.x+r.w/2,y=r.y+r.h/2;
+                check(Menu.layout.hit(x,y)==r.action);
+                if(r.action==4)continue;
+                int before=title.count;
+                check(Menu.click(title,"modern",x,y,0));
+                check(Menu.oldClick(title,"legacy",x,y,0));
+                check(Menu.event(title,"latest",new Event(x,y,new Info()),false));
+                check(title.count==before+3&&title.a==189&&title.b==80+r.action*23);
+            }
+        }
+        Menu.layout=new Layout(480,270,false);
+        check(Menu.click(title,"modern",20,20,0)&&Menu.standard&&Menu.mode.toFile().exists());
+        Menu.layout=new Layout(480,270,true);
+        check(!Menu.click(title,"modern",230,120,0));
+        check(Menu.click(title,"modern",20,20,0)&&!Menu.standard&&!Menu.mode.toFile().exists());
+        check(!Menu.failed);
+        if(args.length>0) {
+            BufferedImage atlas=Renderer.atlas(),preview=new BufferedImage(1920,1080,BufferedImage.TYPE_INT_RGB);
+            Graphics2D g=preview.createGraphics();
+            for(Layout.Rect r:new Layout(1920,1080,false).parts){
+                g.drawImage(atlas,r.x,r.y,r.x+r.w,r.y+r.h,r.u,r.v,r.u+r.sw,r.v+r.sh,null);
+            }
+            g.dispose(); ImageIO.write(preview,"png",new File(args[0]));
+        }
+        System.out.println("Menu inputs, dimensions and switching OK");
+    }
+}

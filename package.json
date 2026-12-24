@@ -1,6 +1,6 @@
 {
   "name": "mafryata-launcher",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "Mafryata Launcher для Minecraft Java",
   "main": "main.js",
   "scripts": {
@@ -26,12 +26,16 @@
       "ui.js",
       "index.html",
       "style.css",
-      "assets/**/*"
+      "assets/**/*",
+      "menu/controls.png",
+      "menu/winter.jpg"
     ],
     "extraResources": [
       "runtime",
       "legacy.py",
       "engine.py",
+      "mafryata-menu.jar",
+      "menu_launch.py",
       "mods.py",
       "icon.ico"
     ],
@@ -42,7 +46,7 @@
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
-      "artifactName": "Mafryata-Setup-0.3.1.exe"
+      "artifactName": "Mafryata-Setup-0.4.0.exe"
     },
     "publish": [
       {
