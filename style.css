@@ -76,3 +76,7 @@ summary{cursor:pointer;color:var(--stroke);padding:8px}details{max-height:28vh;o
 .menuChoices button[aria-pressed=true]{border-color:var(--accent);background:#9575e337}
 .menuChoices img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;border-radius:8px;margin-bottom:6px}
 @media(max-width:1000px){.menuSettings{gap:14px;grid-template-columns:minmax(0,1fr) 245px}}
+.menuPlayerPanel{min-width:0}
+.menuPlayerPanel label{margin:15px 0 5px;font-weight:650}
+.menuPlayerPanel small{font-size:13px}
+.menuPlayerPanel .menuPreview>svg{height:auto;aspect-ratio:16/9}

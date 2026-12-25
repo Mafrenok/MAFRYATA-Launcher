@@ -1,4 +1,5 @@
-import React from 'react'
+import React,{useEffect,useState} from 'react'
+import {menuPlayer} from './menu_player.js'
 
 // Same source rectangles and aspect ratio as the in-game layout.
 function Sprite({x,y,w,h,u=0,v}) {
@@ -6,7 +7,15 @@ function Sprite({x,y,w,h,u=0,v}) {
    <image href="menu/controls.png" width="1672" height="676"/>
  </svg>
 }
-export default function MenuSettings({cfg,save,call,task}){
+export default function MenuSettings({cfg,save,call,task,skin}){
+ const [portrait,setPortrait]=useState(null)
+ const show=cfg.showMenuPlayer!==false
+ useEffect(()=>{
+  let current=true
+  setPortrait(null)
+  if(show)menuPlayer(skin,cfg.slim).then(data=>{if(current)setPortrait(data)})
+  return ()=>{current=false}
+ },[show,skin,cfg.slim])
  const enabled=cfg.gameMenu!==false
  const custom=!!(cfg.gameImage && cfg.useGameImage)
  const choose=()=>task(async()=>{
@@ -14,15 +23,20 @@ export default function MenuSettings({cfg,save,call,task}){
    if(image)save({gameImage:image,useGameImage:true,gameMenu:true})
  })
  return <div className="menuSettings">
+  <div className="menuPlayerPanel">
   <div className="menuPreview">
    <svg role="img" aria-label="Предпросмотр главного меню Mafryata" viewBox="0 0 480 270">
     <defs><linearGradient id="shade"><stop stopColor="#09061c" stopOpacity=".5"/><stop offset=".55" stopColor="#09061c" stopOpacity="0"/></linearGradient></defs>
     <image width="480" height="270" href={custom?cfg.gameImage:'menu/winter.jpg'} preserveAspectRatio="xMidYMid slice"/>
     <rect width="480" height="270" fill="url(#shade)"/>
+    {show&&portrait&&<image href={portrait} x="304" y="43" width="136" height="204"/>}
     <Sprite x={10} y={10} w={100} h={18} v={598}/>
     <Sprite x={37} y={50} w={152} h={38} v={438}/>
     {[0,1,2,3].map(i=><Sprite key={i} x={37} y={101+i*31} w={152} h={25} v={108*i}/>)}
    </svg>
+  </div>
+   <label>Персонаж справа<input type="checkbox" disabled={!enabled} checked={show} onChange={e=>save({showMenuPlayer:e.target.checked})}/></label>
+   <small>Скин выбирается в гардеробной. В обычном меню персонаж скрыт.</small>
   </div>
   <div className="menuTools">
    <label>Меню Mafryata<input type="checkbox" checked={enabled} onChange={e=>save({gameMenu:e.target.checked})}/></label>

@@ -54,6 +54,22 @@ def snapshot_names(info, directory):
         cache.write_text(names, encoding='ascii')
     return names
 
+def store_player(image, directory):
+    # A different profile or a failed render must never reuse the previous player's skin.
+    prefix = 'data:image/png;base64,'
+    if not isinstance(image, str) or len(image)>1400000 or not image.startswith(prefix):
+        raise ValueError('Invalid portrait')
+    data = base64.b64decode(image[len(prefix):], validate=True)
+    if len(data)>1048576 or not data.startswith(bytes.fromhex('89504e470d0a1a0a0000000d494844520000018000000240')):
+        raise ValueError('Expected a 384x576 PNG')
+    directory.mkdir(parents=True, exist_ok=True)
+    with NamedTemporaryFile(dir=directory, delete=False) as stream:
+        stream.write(data)
+    try:
+        os.replace(stream.name, directory/'player.png')
+    finally:
+        Path(stream.name).unlink(missing_ok=True)
+
 def menu_arguments(options, root, mc, info, log):
     if not options.get('gameMenu',True):
         return []
@@ -72,6 +88,12 @@ def menu_arguments(options, root, mc, info, log):
                 args.append('-Dmafryata.names='+names)
         except Exception:
             log('Снапшот без таблицы имён. При несовместимости сохранится обычное меню.')
+    if options.get('menuPlayer'):
+        try:
+            store_player(options['menuPlayer'], directory)
+            args.append('-Dmafryata.player=true')
+        except (OSError,ValueError):
+            log('Игра запустится без персонажа в меню.')
     image = options.get('gameImage')
     if image:
         try:

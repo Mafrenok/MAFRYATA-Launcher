@@ -4,6 +4,8 @@ import java.util.*;
 
 final class Layout {
     static final int W=1672, H=1620, BG=941, CONTROLS=944;
+    // The empty area between the button rows and the switch fits a transparent player.
+    static final int PLAYER_X=1264, PLAYER_Y=952, PLAYER_W=384, PLAYER_H=576;
     final int width,height;
     final double scale;
     final List<Rect> parts=new ArrayList<>();
@@ -23,6 +25,11 @@ final class Layout {
             int cropW=Math.min(W,(int)Math.round(BG*(double)w/h));
             int cropH=Math.min(BG,(int)Math.round(W*(double)h/w));
             parts.add(new Rect(-1,0,0,w,h,(W-cropW)/2,(BG-cropH)/2,cropW,cropH,0));
+            if(Boolean.getBoolean("mafryata.player")){
+                int pw=size(136),ph=size(204);
+                parts.add(new Rect(-2,Math.round(w*.775f)-pw/2, (h-ph)/2+size(10),
+                                   pw,ph,PLAYER_X,PLAYER_Y,PLAYER_W,PLAYER_H,0));
+            }
             int x=Math.round(w*.077f), y=(h-size(170))/2;
             sprite(-1,x,y,0,438,608,152,0);
             for(int i=0;i<4;i++)sprite(i,x,y+size(51+31*i),0,108*i,608,100,640);

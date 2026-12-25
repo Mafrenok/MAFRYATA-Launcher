@@ -150,7 +150,13 @@ public final class Menu {
             double x=xy.get(0).getDouble(event),y=xy.get(1).getDouble(event);
             Field info=fields(ec,null).stream().filter(f->!f.getType().isPrimitive()).findFirst().get();
             Object data=info.get(event);
-            int button=fields(data.getClass(),int.class).get(0).getInt(data);
+            // 26.4 uses one-based buttons. Keep the original event data for Minecraft.
+            int button;
+            try {
+                button=(Boolean)ec.getMethod("isLeftMouse").invoke(event)?0:1;
+            } catch(NoSuchMethodException legacy) {
+                button=fields(data.getClass(),int.class).get(0).getInt(data);
+            }
             return route(screen,x,y,button,(a,b)->{
                 Object moved=ec.getConstructor(double.class,double.class,info.getType()).newInstance((double)a,(double)b,data);
                 clickMethod(screen,name,ec,boolean.class).invoke(screen,moved,twice);

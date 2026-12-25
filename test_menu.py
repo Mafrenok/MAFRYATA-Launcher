@@ -24,6 +24,27 @@ class TestMenu(unittest.TestCase):
             self.assertIn('mafryata/menu/Agent.class', jar.namelist())
             self.assertNotIn('org/objectweb/asm/ClassReader.class', jar.namelist())
 
+    def test_wardrobe_portrait(self):
+        import io
+        from PIL import Image
+        with TemporaryDirectory() as tmp:
+            profile = Path(tmp)
+            def launch(image,enabled=True):
+                return menu_launch.menu_arguments(dict(menuPlayer=image,gameMenu=enabled),
+                                                  profile,'1.21.11',{},lambda _:None)
+            with io.BytesIO() as buf:
+                Image.new("RGBA",(384,576),(62,22,96,255)).save(buf,"PNG")
+                data=buf.getvalue()
+            encoded='data:image/png;base64,'+base64.b64encode(data).decode()
+            png=profile/'config'/'mafryata-menu'/'player.png'
+            self.assertEqual(launch(encoded,False),[])
+            self.assertFalse(png.exists())
+            self.assertIn('-Dmafryata.player=true',launch(encoded))
+            self.assertEqual(png.read_bytes(),data)
+            for invalid in ('',None,'data:image/png;base64,YWJj','broken'):
+                self.assertNotIn('-Dmafryata.player=true',launch(invalid))
+            self.assertEqual(list(png.parent.iterdir()),[png])
+
     def test_custom_and_default(self):
         with TemporaryDirectory() as tmp:
             path = Path(tmp)

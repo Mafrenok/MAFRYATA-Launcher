@@ -21,6 +21,21 @@ abstract class Renderer {
         if(stream==null)throw new FileNotFoundException(path);
         return stream;
     }
+    private static void drawPlayer(Graphics2D g){
+        if(!Boolean.getBoolean("mafryata.player"))return;
+        File file=Menu.mode.resolveSibling("player.png").toFile();
+        if(!file.isFile()||file.length()>1048576)return;
+        try(InputStream stream=new BufferedInputStream(new FileInputStream(file))){
+            // A broken optional portrait must not disable the menu or replace the background.
+            stream.mark(32);
+            DataInputStream header=new DataInputStream(stream);
+            if(header.readLong()!=0x89504E470D0A1A0AL||header.readInt()!=13||
+               header.readInt()!=0x49484452||header.readInt()!=PLAYER_W||header.readInt()!=PLAYER_H)return;
+            stream.reset();
+            BufferedImage player=ImageIO.read(stream);
+            if(player!=null)g.drawImage(player,PLAYER_X,PLAYER_Y,null);
+        }catch(IOException | RuntimeException ex){System.err.println("[Mafryata] Portrait unavailable");}
+    }
     static BufferedImage atlas()throws IOException {
         BufferedImage bg=null;
         File custom=Menu.mode.resolveSibling("background.jpg").toFile();
@@ -40,6 +55,7 @@ abstract class Renderer {
             g.fillRect(0,0,W,BG);
             g.setClip(null);
             g.drawImage(ImageIO.read(in),0,CONTROLS,null);
+            drawPlayer(g);
         }finally{g.dispose();}
         return atlas;
     }

@@ -21,7 +21,13 @@ public class MenuTest {
         void perform(double x,double y){count++;a=(int)x;b=(int)y;}
         void legacy(int x,int y,int button){perform(x,y);}
         boolean modern(double x,double y,int button){perform(x,y);return true;}
+        boolean latest(NewEvent e,boolean dbl){perform(e.x,e.y);return true;}
         boolean latest(Event event,boolean dbl){perform(event.x,event.y);return true;}
+    }
+    public static class NewEvent {
+        double x,y; Info data;
+        public NewEvent(double x,double y,Info data){this.x=x;this.y=y;this.data=data;}
+        public boolean isLeftMouse(){return data.btn==1;}
     }
     static class Info { int btn=0; }
     public static class Event {
@@ -31,12 +37,20 @@ public class MenuTest {
     static void check(boolean v){if(!v)throw new AssertionError();}
     public static void main(String[]args)throws Exception{
         if(Menu.mode.toFile().exists())throw new IllegalStateException("Use an empty directory");
+        boolean player=Boolean.getBoolean("mafryata.player");
         Title title=new Title();
         for(int i=0;i<4;i++)title.children.add(new TestButton(140,70+i*23,Menu.KEYS[i]));
         Menu.current=new java.lang.ref.WeakReference<Object>(title);
         for(int[] wh:new int[][]{{320,240},{480,270},{1280,720},{1920,1080},{3440,1440},{800,900}}){
             Menu.layout=new Layout(wh[0],wh[1],false);
+            Layout classic=new Layout(wh[0],wh[1],true);
+            check(classic.parts.size()==1 && classic.parts.get(0).action==4);
+            check(Menu.layout.parts.stream().filter(r->r.action==-2).count()==(player?1:0));
             for(Layout.Rect r:Menu.layout.parts){
+                if(r.action==-2) {
+                    check(r.x>wh[0]/2 && r.u+r.sw<=Layout.W && r.v+r.sh<=Layout.H);
+                    check(Menu.layout.hit(r.x+r.w/2,r.y+r.h/2)==-1);
+                }
                 check(r.x>=0&&r.y>=0&&r.x+r.w<=wh[0]&&r.y+r.h<=wh[1]);
                 if(r.action<0)continue;
                 int x=r.x+r.w/2,y=r.y+r.h/2;
@@ -46,7 +60,12 @@ public class MenuTest {
                 check(Menu.click(title,"modern",x,y,0));
                 check(Menu.oldClick(title,"legacy",x,y,0));
                 check(Menu.event(title,"latest",new Event(x,y,new Info()),false));
-                check(title.count==before+3&&title.a==189&&title.b==80+r.action*23);
+                Info info=new Info();info.btn=3;
+                check(Menu.event(title,"latest",new NewEvent(x,y,info),false));
+                check(title.count==before+3);
+                info.btn=1;
+                check(Menu.event(title,"latest",new NewEvent(x,y,info),false));
+                check(title.count==before+4&&title.a==189&&title.b==80+r.action*23);
             }
         }
         Menu.layout=new Layout(480,270,false);
@@ -54,6 +73,11 @@ public class MenuTest {
         Menu.layout=new Layout(480,270,true);
         check(!Menu.click(title,"modern",230,120,0));
         check(Menu.click(title,"modern",20,20,0)&&!Menu.standard&&!Menu.mode.toFile().exists());
+        Info left=new Info();left.btn=1;
+        for(boolean standard:new boolean[]{false,true}){
+            Menu.layout=new Layout(480,270,standard);
+            check(Menu.event(title,"latest",new NewEvent(20,20,left),false)&&Menu.standard!=standard);
+        }
         check(!Menu.failed);
         if(args.length>0) {
             BufferedImage atlas=Renderer.atlas(),preview=new BufferedImage(1920,1080,BufferedImage.TYPE_INT_RGB);
