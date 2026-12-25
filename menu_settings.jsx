@@ -16,11 +16,11 @@ export default function MenuSettings({cfg,save,call,task,skin}){
   if(show)menuPlayer(skin,cfg.slim).then(data=>{if(current)setPortrait(data)})
   return ()=>{current=false}
  },[show,skin,cfg.slim])
- const enabled=cfg.gameMenu!==false
+ const enabled=false
  const custom=!!(cfg.gameImage && cfg.useGameImage)
  const choose=()=>task(async()=>{
    const image=await call('choose',{gameMenu:true})
-   if(image)save({gameImage:image,useGameImage:true,gameMenu:true})
+   if(image)save({gameImage:image,useGameImage:true})
  })
  return <div className="menuSettings">
   <div className="menuPlayerPanel">
@@ -36,20 +36,17 @@ export default function MenuSettings({cfg,save,call,task,skin}){
    </svg>
   </div>
    <label>Персонаж справа<input type="checkbox" disabled={!enabled} checked={show} onChange={e=>save({showMenuPlayer:e.target.checked})}/></label>
-   <small>Зажми левую кнопку мыши на персонаже в игре и потяни для поворота. Скин выбирается в гардеробной. В обычном меню персонаж скрыт.</small>
   </div>
   <div className="menuTools">
-   <label>Меню Mafryata<input type="checkbox" checked={enabled} onChange={e=>save({gameMenu:e.target.checked})}/></label>
-   <small>{enabled?'Переключатель в левом верхнем углу игры возвращает обычное меню и обратно.':'При следующем запуске откроется стандартный интерфейс без переключателя.'}</small>
+   <label>Меню Mafryata<input type="checkbox" disabled checked={false} style={{filter:"grayscale(1)",opacity:.5,cursor:"not-allowed"}}/></label>
    <h3>Фон главного меню</h3>
-   <button className="primary" onClick={choose}>Выбрать изображение…</button>
+   <button disabled={!enabled} className="primary" onClick={choose}>Выбрать изображение…</button>
    <small>PNG, JPG или WebP. Лучше всего подойдёт горизонтальный кадр 16∶9.</small>
    <div className="menuChoices">
-    <button aria-pressed={!custom} onClick={()=>save({useGameImage:false})}><img alt="" src="menu/winter.jpg"/>Зимний фон</button>
-    {cfg.gameImage&&<button aria-pressed={custom} onClick={()=>save({useGameImage:true})}><img alt="" src={cfg.gameImage}/>Свой фон</button>}
+    <button disabled={!enabled} aria-pressed={!custom} onClick={()=>save({useGameImage:false})}><img alt="" src="menu/winter.jpg"/>Зимний фон</button>
+    {cfg.gameImage&&<button disabled={!enabled} aria-pressed={custom} onClick={()=>save({useGameImage:true})}><img alt="" src={cfg.gameImage}/>Свой фон</button>}
    </div>
-   {cfg.gameImage&&<button onClick={()=>save({gameImage:null,useGameImage:false})}>Убрать свой фон</button>}
-   <small>Для всех сборок со следующего запуска игры. Фон лаунчера не изменится.</small>
+   {cfg.gameImage&&<button disabled={!enabled} onClick={()=>save({gameImage:null,useGameImage:false})}>Убрать свой фон</button>}
   </div>
  </div>
 }

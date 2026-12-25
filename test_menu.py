@@ -69,13 +69,13 @@ class TestMenu(unittest.TestCase):
         popen.return_value.stdout=[]
         popen.return_value.wait.return_value=0
         with TemporaryDirectory() as tmp:
-            for version in ['1.0','1.8.9','1.16.5','1.21.11','26.4','26.4.1']:
+            for version in ['1.0','1.8.9','1.16.5','1.21.11','26.3','26.4','26.4.1']:
                 folder=Path(tmp)/'versions'/version
                 folder.mkdir(parents=True)
                 (folder/(version+'.json')).write_text('{}')
                 for platform in ['vanilla','fabric','forge','quilt','neoforge']:
-                    engine.run(dict(root=tmp,mc=version,op='play',nickname='Player',loader=platform,ram=2))
+                    engine.run(dict(root=tmp,mc=version,op='play',nickname='Player',loader=platform,ram=2,gameMenu=True))
                     opts=cmd.call_args.args[2]
                     self.assertEqual([v for v in opts['jvmArguments'] if v.startswith('-javaagent:')],
-                                     ['-javaagent:'+str(menu_launch.AGENT)+'='+version])
+                                     [])
             self.assertFalse((Path(tmp)/'mods').exists())
