@@ -52,8 +52,8 @@ function buildPlayer(image,slim,equipment) {
 
 // Orthographic projection of the indexed 3D meshes. A depth buffer keeps
 // outer skin details and the hands in front of the correct body parts.
-function drawBody(player) {
- const scale=2,w=WIDTH*scale,h=HEIGHT*scale
+function drawBody(player,scale=2) {
+ const w=Math.round(WIDTH*scale),h=Math.round(HEIGHT*scale)
  const c=canvas(w,h), ctx=c.getContext('2d')
  const image=ctx.createImageData(w,h), out=image.data
  const depth=new Float32Array(w*h).fill(-Infinity)
@@ -139,4 +139,28 @@ export function menuPlayer(source,slim=false,equipment=null) {
  })().catch(()=>null)
  if(!equipment)cached={source,slim,result}
  return result
+}
+
+let turns
+// Render each angle from the actual 3D skin with depth testing, once per skin.
+export async function menuTurns(source,slim=false) {
+ if(!source?.startsWith('data:image/png;base64,'))return null
+ if(turns?.source===source&&turns.slim===slim)return turns.png
+ try{
+  const image=new Image()
+  image.src=source
+  await image.decode()
+  if(image.width!==64||![32,64].includes(image.height))return null
+  const model=buildPlayer(image,slim),sheet=canvas(1632,2040)
+  const ctx=sheet.getContext('2d')
+  for(let i=0;i<120;i++){
+   if(i%12===0)await new Promise(done=>setTimeout(done,0))
+   model.rotation.set(.1+(Math.floor(i/24)-2)*.31,-.48+i%24*Math.PI/12,0,'XYZ')
+   model.updateMatrixWorld(true)
+   ctx.drawImage(drawBody(model,136/384),i%12*136,Math.floor(i/12)*204)
+  }
+  const png=sheet.toDataURL('image/png')
+  turns={source,slim,png}
+  return png
+ }catch{return null}
 }

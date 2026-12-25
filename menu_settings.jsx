@@ -3,7 +3,7 @@ import {menuPlayer} from './menu_player.js'
 
 // Same source rectangles and aspect ratio as the in-game layout.
 function Sprite({x,y,w,h,u=0,v}) {
- return <svg x={x} y={y} width={w} height={h} viewBox={[u,v,4*w,4*h].join(' ')}>
+ return <svg x={x} y={y} width={w} height={h} viewBox={[u,v,w===129?608:w===85?400:4*w,w===129?100:w===85?72:4*h].join(' ')}>
    <image href="menu/controls.png" width="1672" height="676"/>
  </svg>
 }
@@ -30,13 +30,13 @@ export default function MenuSettings({cfg,save,call,task,skin}){
     <image width="480" height="270" href={custom?cfg.gameImage:'menu/winter.jpg'} preserveAspectRatio="xMidYMid slice"/>
     <rect width="480" height="270" fill="url(#shade)"/>
     {show&&portrait&&<image href={portrait} x="304" y="43" width="136" height="204"/>}
-    <Sprite x={10} y={10} w={100} h={18} v={598}/>
+    <Sprite x={10} y={10} w={85} h={15} v={598}/>
     <Sprite x={37} y={50} w={152} h={38} v={438}/>
-    {[0,1,2,3].map(i=><Sprite key={i} x={37} y={101+i*31} w={152} h={25} v={108*i}/>)}
+    {[0,1,2,3].map(i=><Sprite key={i} x={37} y={109+i*27} w={129} h={21} v={108*i}/>)}
    </svg>
   </div>
    <label>Персонаж справа<input type="checkbox" disabled={!enabled} checked={show} onChange={e=>save({showMenuPlayer:e.target.checked})}/></label>
-   <small>Скин выбирается в гардеробной. В обычном меню персонаж скрыт.</small>
+   <small>Зажми левую кнопку мыши на персонаже в игре и потяни для поворота. Скин выбирается в гардеробной. В обычном меню персонаж скрыт.</small>
   </div>
   <div className="menuTools">
    <label>Меню Mafryata<input type="checkbox" checked={enabled} onChange={e=>save({gameMenu:e.target.checked})}/></label>

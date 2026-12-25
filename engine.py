@@ -77,7 +77,7 @@ def run(a):
     if op!='play':raise ValueError(op)
     nick=a['nickname']
     if not re.fullmatch('[a-zA-Z0-9_]{3,16}',nick):raise ValueError('Ник • 3–16 латинских букв, цифр или _')
-    opts=dict(username=nick,uuid=offline_uuid(nick),token='0',launcherName='Mafryata',launcherVersion='0.4.1',jvmArguments=['-Xmx%dG'%min(64,max(1,int(a['ram'])))])
+    opts=dict(username=nick,uuid=offline_uuid(nick),token='0',launcherName='Mafryata',launcherVersion='0.4.2',jvmArguments=['-Xmx%dG'%min(64,max(1,int(a['ram'])))])
     if a.get('java'):opts['executablePath']=a['java']
     if a.get('width') and a.get('height'):opts.update(customResolution=True,resolutionWidth=str(int(a['width'])),resolutionHeight=str(int(a['height'])))
     if a.get('jvm'):opts['jvmArguments']+=a['jvm'].split()

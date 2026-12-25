@@ -33,7 +33,7 @@ class TestMenu(unittest.TestCase):
                 return menu_launch.menu_arguments(dict(menuPlayer=image,gameMenu=enabled),
                                                   profile,'1.21.11',{},lambda _:None)
             with io.BytesIO() as buf:
-                Image.new("RGBA",(384,576),(62,22,96,255)).save(buf,"PNG")
+                Image.new("RGBA",(1632,2040),(62,22,96,255)).save(buf,"PNG")
                 data=buf.getvalue()
             encoded='data:image/png;base64,'+base64.b64encode(data).decode()
             png=profile/'config'/'mafryata-menu'/'player.png'

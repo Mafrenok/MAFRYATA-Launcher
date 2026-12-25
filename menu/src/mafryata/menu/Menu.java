@@ -16,6 +16,41 @@ public final class Menu {
     static Field width,height;
     static WeakReference<Object> current=new WeakReference<>(null);
     static Method mouseX,mouseY;
+    static boolean dragging;
+    static double startX,startY;
+    static int yaw,pitch,startYaw,startPitch;
+    static boolean held(ClassLoader loader){
+        try{
+            Class<?> s=Class.forName("org.lwjgl.sdl.SDLMouse",false,loader);
+            return ((Integer)s.getMethod("SDL_GetMouseState",java.nio.FloatBuffer.class,java.nio.FloatBuffer.class).invoke(null,null,null)&1)!=0;
+        }catch(Throwable ignored){}
+        try{
+            Class<?> g=Class.forName("org.lwjgl.glfw.GLFW",false,loader);
+            long window=(Long)g.getMethod("glfwGetCurrentContext").invoke(null);
+            return window!=0&&(Integer)g.getMethod("glfwGetMouseButton",long.class,int.class).invoke(null,window,0)==1;
+        }catch(Throwable ignored){}
+        try{return (Boolean)Class.forName("org.lwjgl.input.Mouse",false,loader).getMethod("isButtonDown",int.class).invoke(null,0);}
+        catch(Throwable ignored){return false;}
+    }
+    static void rotate(int x,int y,boolean held){
+        dragging=dragging&&held&&!standard;
+        if(dragging){
+            yaw=Math.floorMod(startYaw+(int)Math.round((x-startX)/(layout.scale*8)),24);
+            pitch=Math.max(-2,Math.min(2,startPitch+(int)Math.round((y-startY)/(layout.scale*24))));
+        }
+        for(Layout.Rect r:layout.parts)if(r.action==-2){
+            int frame=(pitch+2)*24+yaw;
+            r.u=frame%12*r.sw;r.v=Layout.PLAYER_Y+frame/12*r.sh;
+        }
+    }
+    static int primaryCode(Class<?> eventType){
+        try{
+            return Class.forName("com.mojang.blaze3d.platform.InputConstants",false,eventType.getClassLoader())
+                .getField("MOUSE_BUTTON_LEFT").getInt(null);
+        }catch(ReflectiveOperationException | LinkageError ignored){
+            return "26.3".equals(version)?1:0;
+        }
+    }
 
     static List<Field> fields(Class<?> c,Class<?> wanted){
         List<Field> result=new ArrayList<>();
@@ -57,6 +92,7 @@ public final class Menu {
             if(renderer==null)renderer=Renderer.create(screen,g);
             if(layout==null||layout.width!=w||layout.height!=h)layout=new Layout(w,h,standard);
             if(current.get()!=screen)current=new WeakReference<>(screen);
+            rotate(mx,my,dragging&&held(screen.getClass().getClassLoader()));
             renderer.paint(g,layout,mx,my);
             return true;
         }catch(Throwable t){fail(t);return false;}
@@ -118,6 +154,10 @@ public final class Menu {
         if(failed||forwarding||layout==null||current.get()!=screen)return false;
         int id=layout.hit(x,y);
         if(button!=0)return !standard;
+        dragging=false;
+        if(!standard)for(Layout.Rect r:layout.parts)if(r.action==-2&&r.inside(x,y)){
+            dragging=true;startX=x;startY=y;startYaw=yaw;startPitch=pitch;return true;
+        }
         if(id==4){toggle();return true;}
         if(standard)return false;
         if(id<0)return true;
@@ -155,7 +195,7 @@ public final class Menu {
             try {
                 button=(Boolean)ec.getMethod("isLeftMouse").invoke(event)?0:1;
             } catch(NoSuchMethodException legacy) {
-                button=fields(data.getClass(),int.class).get(0).getInt(data);
+                button=fields(data.getClass(),int.class).get(0).getInt(data)==primaryCode(ec)?0:1;
             }
             return route(screen,x,y,button,(a,b)->{
                 Object moved=ec.getConstructor(double.class,double.class,info.getType()).newInstance((double)a,(double)b,data);

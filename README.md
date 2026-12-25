@@ -1,9 +1,9 @@
-# Mafryata Launcher 0.4.1
+# Mafryata Launcher 0.4.2
 Тестовая версия для Windows x64. React, Electron и Python. Неофициальный проект, не связан с Mojang или Microsoft.
 
 [Скачать установщик из Releases](https://github.com/Mafrenok/MAFRYATA-Launcher/releases/latest). Сборка не подписана.
 
-В 0.4.1 исправлена обработка левой кнопки мыши в меню Minecraft 26.4 и 26.4.1.
+В 0.4.2 добавлена поддержка ввода Minecraft 26.3. Зажмите левую кнопку мыши на персонаже и перемещайте мышь для поворота и наклона.
 
 ## Персонаж из гардеробной
 

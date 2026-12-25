@@ -24,7 +24,7 @@ abstract class Renderer {
     private static void drawPlayer(Graphics2D g){
         if(!Boolean.getBoolean("mafryata.player"))return;
         File file=Menu.mode.resolveSibling("player.png").toFile();
-        if(!file.isFile()||file.length()>1048576)return;
+        if(!file.isFile()||file.length()>4194304)return;
         try(InputStream stream=new BufferedInputStream(new FileInputStream(file))){
             // A broken optional portrait must not disable the menu or replace the background.
             stream.mark(32);

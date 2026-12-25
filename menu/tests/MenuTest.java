@@ -78,6 +78,17 @@ public class MenuTest {
             Menu.layout=new Layout(480,270,standard);
             check(Menu.event(title,"latest",new NewEvent(20,20,left),false)&&Menu.standard!=standard);
         }
+        Menu.version="26.3";
+        Menu.layout=new Layout(480,270,false);
+        int count=title.count;
+        check(Menu.event(title,"latest",new Event(80,119,left),false)&&title.count==count+1);
+        if(player){
+            check(Menu.event(title,"latest",new Event(370,120,left),false)&&Menu.dragging);
+            Menu.rotate(418,190,true);
+            check(Menu.yaw==6&&Menu.pitch==2);
+            Menu.rotate(80,119,false);
+            check(!Menu.dragging&&Menu.yaw==6&&title.count==count+1);
+        }
         check(!Menu.failed);
         if(args.length>0) {
             BufferedImage atlas=Renderer.atlas(),preview=new BufferedImage(1920,1080,BufferedImage.TYPE_INT_RGB);

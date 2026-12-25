@@ -57,11 +57,11 @@ def snapshot_names(info, directory):
 def store_player(image, directory):
     # A different profile or a failed render must never reuse the previous player's skin.
     prefix = 'data:image/png;base64,'
-    if not isinstance(image, str) or len(image)>1400000 or not image.startswith(prefix):
+    if not isinstance(image, str) or len(image)>5600000 or not image.startswith(prefix):
         raise ValueError('Invalid portrait')
     data = base64.b64decode(image[len(prefix):], validate=True)
-    if len(data)>1048576 or not data.startswith(bytes.fromhex('89504e470d0a1a0a0000000d494844520000018000000240')):
-        raise ValueError('Expected a 384x576 PNG')
+    if len(data)>4194304 or not data.startswith(bytes.fromhex('89504e470d0a1a0a0000000d4948445200000660000007f8')):
+        raise ValueError('Expected a 1632x2040 PNG')
     directory.mkdir(parents=True, exist_ok=True)
     with NamedTemporaryFile(dir=directory, delete=False) as stream:
         stream.write(data)

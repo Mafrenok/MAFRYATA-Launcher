@@ -1,6 +1,6 @@
 {
   "name": "mafryata-launcher",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "Mafryata Launcher для Minecraft Java",
   "main": "main.js",
   "scripts": {
@@ -46,7 +46,7 @@
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
-      "artifactName": "Mafryata-Setup-0.4.1.exe"
+      "artifactName": "Mafryata-Setup-0.4.2.exe"
     },
     "publish": [
       {
